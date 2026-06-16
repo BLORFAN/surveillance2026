@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Surveillance d'examen — Journal d'observation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F6F3EC;
+    --paper-dark:#EBE4D2;
+    --ink:#1B2430;
+    --ink-soft:#3D4A5C;
+    --line:#C9C2B4;
+    --amber:#B5722A;
+    --red:#8B1E1E;
+    --green:#4B6B4F;
+    --serif:'Source Serif 4', Georgia, serif;
+    --sans:'IBM Plex Sans', system-ui, sans-serif;
+    --mono:'IBM Plex Mono', 'Courier New', monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    min-height:100vh;
+  }
+  header{
+    background:var(--ink);
+    color:var(--paper);
+    padding:18px 28px;
+    display:flex;
+    align-items:center;
+    gap:18px;
+    flex-wrap:wrap;
+    border-bottom:4px solid var(--red);
+  }
+  .seal{
+    width:42px;height:42px;border-radius:50%;
+    border:2px solid var(--paper);
+    display:flex;align-items:center;justify-content:center;
+    flex:none;
+  }
+  header h1{
+    font-family:var(--serif);
+    font-weight:600;
+    font-size:1.25rem;
+    margin:0;
+    letter-spacing:.01em;
+  }
+  header p{margin:2px 0 0;font-size:.78rem;color:#CBD3DC;font-family:var(--mono);}
+  .session-fields{
+    margin-left:auto;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .session-fields input{
+    background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.3);
+    color:var(--paper);
+    border-radius:3px;
+    padding:6px 10px;
+    font-family:var(--mono);
+    font-size:.82rem;
+    width:150px;
+  }
+  .session-fields input::placeholder{color:#9AA6B2;}
+
+  .disclaimer{
+    background:var(--paper-dark);
+    border-bottom:1px solid var(--line);
+    padding:12px 28px;
+    font-size:.86rem;
+    line-height:1.5;
+    color:var(--ink-soft);
+  }
+  .disclaimer strong{color:var(--ink);}
+  .disclaimer button{
+    background:none;border:none;color:var(--red);
+    text-decoration:underline;font-size:.82rem;cursor:pointer;
+    font-family:var(--sans); padding:0; margin-top:4px;
+  }
+  .disclaimer.collapsed .full{display:none;}
+
+  main{
+    display:grid;
+    grid-template-columns:380px 1fr;
+    gap:24px;
+    padding:24px 28px 60px;
+    align-items:start;
+  }
+  @media (max-width:880px){ main{grid-template-columns:1fr;} }
+
+  .panel{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:18px;
+  }
+  .panel h2{
+    font-family:var(--serif);
+    font-size:1rem;
+    margin:0 0 14px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--ink-soft);
+    border-bottom:1px solid var(--line);
+    padding-bottom:8px;
+  }
+  .video-wrap{
+    position:relative;
+    background:#0d1117;
+    border-radius:4px;
+    overflow:hidden;
+    aspect-ratio:4/3;
+  }
+  video{width:100%;height:100%;object-fit:cover;display:block;}
+  .status-dot{
+    position:absolute; top:10px; right:10px;
+    display:flex; align-items:center; gap:6px;
+    background:rgba(0,0,0,.55);
+    padding:5px 10px; border-radius:20px;
+    font-family:var(--mono); font-size:.72rem; color:#fff;
+  }
+  .dot{width:9px;height:9px;border-radius:50%;background:#666;}
+  .dot.live{background:#5C9C66; box-shadow:0 0 0 0 rgba(92,156,102,.6); animation:pulse 1.6s infinite;}
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(92,156,102,.55);}
+    70%{box-shadow:0 0 0 7px rgba(92,156,102,0);}
+    100%{box-shadow:0 0 0 0 rgba(92,156,102,0);}
+  }
+
+  .controls{margin-top:16px;}
+  .slider-row{margin-bottom:14px;}
+  .slider-row label{
+    display:flex; justify-content:space-between;
+    font-size:.82rem; color:var(--ink-soft); margin-bottom:4px;
+  }
+  .slider-row label span{font-family:var(--mono);}
+  input[type=range]{width:100%;}
+
+  .btn-row{display:flex; gap:8px; margin-top:16px; flex-wrap:wrap;}
+  button.action{
+    font-family:var(--sans);
+    font-weight:500;
+    font-size:.84rem;
+    padding:9px 14px;
+    border-radius:4px;
+    border:1px solid var(--ink);
+    background:var(--ink);
+    color:var(--paper);
+    cursor:pointer;
+  }
+  button.action.secondary{background:#fff; color:var(--ink);}
+  button.action.warn{background:var(--amber); border-color:var(--amber); color:#fff;}
+  button.action:disabled{opacity:.4; cursor:not-allowed;}
+
+  .meta-row{display:flex; gap:18px; margin-top:14px; font-family:var(--mono); font-size:.78rem; color:var(--ink-soft);}
+  .meta-row b{display:block; font-size:1.1rem; color:var(--ink); font-family:var(--sans);}
+
+  table{width:100%; border-collapse:collapse; font-size:.85rem;}
+  thead th{
+    text-align:left; font-family:var(--mono); font-size:.72rem;
+    text-transform:uppercase; letter-spacing:.05em; color:var(--ink-soft);
+    border-bottom:1px solid var(--line); padding:6px 8px;
+  }
+  tbody td{padding:8px; border-bottom:1px solid var(--paper-dark); vertical-align:middle;}
+  tbody tr:hover{background:var(--paper-dark);}
+  .ts{font-family:var(--mono); color:var(--ink-soft); white-space:nowrap;}
+  .thumb{width:64px; height:48px; object-fit:cover; border-radius:3px; border:1px solid var(--line); display:block;}
+  .type-pill{
+    display:inline-block; padding:2px 8px; border-radius:10px;
+    font-size:.72rem; font-family:var(--mono);
+  }
+  .type-mouvement{background:#F1E3CF; color:var(--amber);}
+  .type-bruit{background:#EAD9D9; color:var(--red);}
+  .type-manuel{background:#DCE5DD; color:var(--green);}
+  .stamp{
+    display:inline-block;
+    border:2px solid var(--red); color:var(--red);
+    font-family:var(--serif); font-weight:700; font-size:.62rem;
+    text-transform:uppercase; letter-spacing:.05em;
+    padding:2px 6px; border-radius:3px;
+    transform:rotate(-6deg);
+    opacity:.85;
+  }
+  .empty-log{padding:30px 10px; text-align:center; color:#9aa3ad; font-size:.88rem;}
+  footer{padding:0 28px 40px; font-size:.78rem; color:var(--ink-soft);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="seal" aria-hidden="true">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F6F3EC" stroke-width="1.6">
+      <circle cx="12" cy="8" r="3.4"/>
+      <path d="M5 20c0-3.6 3.1-6.4 7-6.4s7 2.8 7 6.4"/>
+    </svg>
+  </div>
+  <div>
+    <h1>Journal d'observation — examen</h1>
+    <p>Outil d'aide à la surveillance, local au navigateur, à relecture humaine</p>
+  </div>
+  <div class="session-fields">
+    <input id="fieldExam" placeholder="Intitulé de l'examen">
+    <input id="fieldName" placeholder="Nom / identifiant élève">
+  </div>
+</header>
+
+<div class="disclaimer collapsed" id="disclaimer">
+  <strong>À lire avant utilisation.</strong> Cet outil détecte des mouvements et des niveaux de son inhabituels par traitement d'image et d'audio très simple — il ne reconnaît pas la triche elle-même et produit de nombreux faux positifs (s'étirer, tousser, un bruit de couloir). Il doit servir uniquement à signaler des moments à revoir par un enseignant, jamais comme preuve automatique ou sanction directe.
+  <button id="toggleDisclaimer" type="button">Lire les recommandations légales et éthiques complètes ▾</button>
+  <div class="full">
+    <br>
+    En France et dans l'UE, filmer et enregistrer des élèves relève du RGPD&nbsp;: les personnes concernées (élèves, et parents pour les mineurs) doivent être informées avant la séance de ce qui est capturé, pourquoi, et combien de temps c'est conservé, et l'établissement doit avoir une base légale et une politique de conservation/suppression des images. Aucune donnée n'est envoyée par cet outil&nbsp;: la vidéo, l'audio et les vignettes restent dans la mémoire du navigateur et ne sont sauvegardées que si vous cliquez sur exporter. Pensez à vérifier la conformité avec votre établissement avant un usage réel, à limiter la conservation des vignettes au strict nécessaire, et à ne jamais fonder une sanction uniquement sur un signalement automatique sans contradictoire avec l'élève concerné.
+  </div>
+</div>
+
+<main>
+  <section class="panel">
+    <h2>Caméra</h2>
+    <div class="video-wrap">
+      <video id="video" autoplay playsinline muted></video>
+      <div class="status-dot"><span class="dot" id="dot"></span><span id="statusText">arrêté</span></div>
+    </div>
+
+    <div class="controls">
+      <div class="slider-row">
+        <label>Sensibilité au mouvement <span id="motionVal">50</span></label>
+        <input type="range" id="motionSlider" min="1" max="100" value="50">
+      </div>
+      <div class="slider-row">
+        <label>Sensibilité au son / voix <span id="audioVal">50</span></label>
+        <input type="range" id="audioSlider" min="1" max="100" value="50">
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="action" id="startBtn">Démarrer la séance</button>
+      <button class="action secondary" id="stopBtn" disabled>Arrêter</button>
+      <button class="action warn" id="manualBtn" disabled>Signaler manuellement</button>
+    </div>
+
+    <div class="meta-row">
+      <div>Durée<b id="durationOut">00:00</b></div>
+      <div>Mouvements<b id="countMotion">0</b></div>
+      <div>Sons<b id="countAudio">0</b></div>
+      <div>Manuels<b id="countManual">0</b></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Journal des événements signalés</h2>
+    <table>
+      <thead>
+        <tr><th>Heure</th><th>Type</th><th>Vignette</th><th>Note</th><th></th></tr>
+      </thead>
+      <tbody id="logBody"></tbody>
+    </table>
+    <div class="empty-log" id="emptyLog">Aucun événement pour le moment. Démarrez la séance pour commencer l'observation.</div>
+
+    <div class="btn-row">
+      <button class="action secondary" id="exportCsv" disabled>Exporter en CSV</button>
+      <button class="action secondary" id="exportReport" disabled>Générer un rapport imprimable</button>
+      <button class="action secondary" id="exportPhotos" disabled>Télécharger les photos (.zip)</button>
+      <button class="action secondary" id="clearLog" disabled>Vider le journal</button>
+    </div>
+    <p style="font-size:.78rem;color:var(--ink-soft);margin-top:8px;">Astuce&nbsp;: cliquez sur une vignette dans le journal pour télécharger cette photo seule.</p>
+    <p id="exportStatus" style="font-size:.82rem;margin-top:6px;min-height:1.2em;"></p>
+  </section>
+</main>
+
+<footer>
+  Aucune donnée ne quitte cet onglet du navigateur. Fermer ou recharger la page efface le journal — exportez avant de quitter.
+  <br>
+  © 2026 Dr. A. Blorfan. Tous droits réservés.
+</footer>
+
+<script>
+(function(){
+  const video = document.getElementById('video');
+  const dot = document.getElementById('dot');
+  const statusText = document.getElementById('statusText');
+  const startBtn = document.getElementById('startBtn');
+  const stopBtn = document.getElementById('stopBtn');
+  const manualBtn = document.getElementById('manualBtn');
+  const exportCsv = document.getElementById('exportCsv');
+  const exportReport = document.getElementById('exportReport');
+  const exportPhotos = document.getElementById('exportPhotos');
+  const clearLogBtn = document.getElementById('clearLog');
+  const logBody = document.getElementById('logBody');
+  const emptyLog = document.getElementById('emptyLog');
+  const motionSlider = document.getElementById('motionSlider');
+  const audioSlider = document.getElementById('audioSlider');
+  const motionVal = document.getElementById('motionVal');
+  const audioVal = document.getElementById('audioVal');
+  const durationOut = document.getElementById('durationOut');
+  const countMotionEl = document.getElementById('countMotion');
+  const countAudioEl = document.getElementById('countAudio');
+  const countManualEl = document.getElementById('countManual');
+  const toggleDisclaimer = document.getElementById('toggleDisclaimer');
+  const disclaimer = document.getElementById('disclaimer');
+  const exportStatusEl = document.getElementById('exportStatus');
+
+  function setExportStatus(msg, isError){
+    exportStatusEl.textContent = msg;
+    exportStatusEl.style.color = isError ? 'var(--red)' : 'var(--green)';
+  }
+
+  toggleDisclaimer.addEventListener('click', () => {
+    disclaimer.classList.toggle('collapsed');
+    toggleDisclaimer.textContent = disclaimer.classList.contains('collapsed')
+      ? 'Lire les recommandations légales et éthiques complètes ▾'
+      : 'Masquer ▴';
+  });
+
+  let stream = null, audioCtx = null, analyser = null, audioData = null;
+  let prevFrame = null;
+  let tickTimer = null, durationTimer = null;
+  let startTime = null;
+  let counts = { mouvement:0, bruit:0, manuel:0 };
+  let log = [];
+  let lastMotionFlag = 0, lastAudioFlag = 0;
+  const COOLDOWN_MS = 4000;
+  let loudFrames = 0;
+
+  const offCanvas = document.createElement('canvas');
+  offCanvas.width = 64; offCanvas.height = 48;
+  const offCtx = offCanvas.getContext('2d', { willReadFrequently:true });
+
+  const snapCanvas = document.createElement('canvas');
+  snapCanvas.width = 160; snapCanvas.height = 120;
+  const snapCtx = snapCanvas.getContext('2d');
+
+  motionSlider.addEventListener('input', () => motionVal.textContent = motionSlider.value);
+  audioSlider.addEventListener('input', () => audioVal.textContent = audioSlider.value);
+
+  function fmtTime(d){
+    return d.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+  }
+  function fmtDuration(ms){
+    const s = Math.floor(ms/1000);
+    const m = String(Math.floor(s/60)).padStart(2,'0');
+    const sec = String(s%60).padStart(2,'0');
+    return m+':'+sec;
+  }
+
+  async function startSession(){
+    try{
+      stream = await navigator.mediaDevices.getUserMedia({ video:{width:320,height:240}, audio:true });
+    }catch(err){
+      alert("Impossible d'accéder à la caméra/micro : " + err.message + "\nVérifiez les autorisations du navigateur (et ouvrez ce fichier via http(s) ou un serveur local si le navigateur bloque l'accès depuis file://).");
+      return;
+    }
+    video.srcObject = stream;
+
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = audioCtx.createMediaStreamSource(stream);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    src.connect(analyser);
+    audioData = new Uint8Array(analyser.frequencyBinCount);
+
+    prevFrame = null;
+    startTime = Date.now();
+    dot.classList.add('live');
+    statusText.textContent = 'en cours';
+    startBtn.disabled = true;
+    stopBtn.disabled = false;
+    manualBtn.disabled = false;
+    exportCsv.disabled = false;
+    exportReport.disabled = false;
+    exportPhotos.disabled = false;
+    clearLogBtn.disabled = false;
+
+    tickTimer = setInterval(tick, 220);
+    durationTimer = setInterval(() => {
+      durationOut.textContent = fmtDuration(Date.now()-startTime);
+    }, 1000);
+  }
+
+  function stopSession(){
+    if (stream){ stream.getTracks().forEach(t => t.stop()); }
+    if (audioCtx) audioCtx.close();
+    clearInterval(tickTimer);
+    clearInterval(durationTimer);
+    dot.classList.remove('live');
+    statusText.textContent = 'arrêté';
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+    manualBtn.disabled = true;
+  }
+
+  function tick(){
+    checkMotion();
+    checkAudio();
+  }
+
+  function checkMotion(){
+    if (video.readyState < 2) return;
+    offCtx.drawImage(video, 0, 0, offCanvas.width, offCanvas.height);
+    const frame = offCtx.getImageData(0,0,offCanvas.width, offCanvas.height).data;
+    if (prevFrame){
+      let diffSum = 0;
+      for (let i=0; i<frame.length; i+=16){ // sample every 4th pixel
+        diffSum += Math.abs(frame[i]-prevFrame[i]);
+      }
+      const sampleCount = frame.length/16;
+      const avgDiff = diffSum/sampleCount; // ~0-255
+      const sensitivity = Number(motionSlider.value); // 1-100
+      const threshold = 30 - sensitivity*0.27; // higher sensitivity -> lower threshold
+      const now = Date.now();
+      if (avgDiff > Math.max(threshold,2) && now-lastMotionFlag > COOLDOWN_MS){
+        lastMotionFlag = now;
+        addEvent('mouvement', 'Mouvement important détecté dans le champ de la caméra');
+      }
+    }
+    prevFrame = frame;
+  }
+
+  function checkAudio(){
+    if (!analyser) return;
+    analyser.getByteTimeDomainData(audioData);
+    let sumSq = 0;
+    for (let i=0;i<audioData.length;i++){
+      const v = (audioData[i]-128)/128;
+      sumSq += v*v;
+    }
+    const rms = Math.sqrt(sumSq/audioData.length) * 100; // ~0-100
+    const sensitivity = Number(audioSlider.value);
+    const threshold = 38 - sensitivity*0.3; // higher sensitivity -> lower threshold
+    if (rms > Math.max(threshold,3)){
+      loudFrames++;
+    } else {
+      loudFrames = Math.max(0, loudFrames-1);
+    }
+    const now = Date.now();
+    if (loudFrames >= 5 && now-lastAudioFlag > COOLDOWN_MS){ // ~1.1s sustained
+      lastAudioFlag = now;
+      loudFrames = 0;
+      addEvent('bruit', 'Niveau sonore soutenu détecté (parole ou bruit)');
+    }
+  }
+
+  function snapshot(){
+    if (video.readyState < 2) return null;
+    snapCtx.drawImage(video, 0, 0, snapCanvas.width, snapCanvas.height);
+    return snapCanvas.toDataURL('image/jpeg', 0.55);
+  }
+
+  function addEvent(type, note){
+    const time = new Date();
+    const img = snapshot();
+    const entry = { time, type, note, img };
+    log.push(entry);
+    counts[type] = (counts[type]||0)+1;
+    updateCounts();
+    renderRow(entry);
+    emptyLog.style.display = 'none';
+  }
+
+  function updateCounts(){
+    countMotionEl.textContent = counts.mouvement||0;
+    countAudioEl.textContent = counts.bruit||0;
+    countManualEl.textContent = counts.manuel||0;
+  }
+
+  function pillClass(type){
+    return type==='mouvement' ? 'type-mouvement' : type==='bruit' ? 'type-bruit' : 'type-manuel';
+  }
+  function pillLabel(type){
+    return type==='mouvement' ? 'Mouvement' : type==='bruit' ? 'Son / voix' : 'Manuel';
+  }
+
+  function pad(n){ return String(n).padStart(2,'0'); }
+
+  function photoFilename(entry){
+    const studentName = (document.getElementById('fieldName').value || 'eleve').trim().replace(/\s+/g,'_') || 'eleve';
+    const t = entry.time;
+    const ts = `${pad(t.getHours())}-${pad(t.getMinutes())}-${pad(t.getSeconds())}`;
+    return `${studentName}_${ts}_${entry.type}.jpg`;
+  }
+
+  function dataURLToBytes(dataURL){
+    const base64 = dataURL.split(',')[1];
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i=0;i<binary.length;i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  }
+
+  function renderRow(entry){
+    const tr = document.createElement('tr');
+
+    const tsTd = document.createElement('td');
+    tsTd.className = 'ts';
+    tsTd.textContent = fmtTime(entry.time);
+
+    const typeTd = document.createElement('td');
+    const pill = document.createElement('span');
+    pill.className = 'type-pill ' + pillClass(entry.type);
+    pill.textContent = pillLabel(entry.type);
+    typeTd.appendChild(pill);
+
+    const imgTd = document.createElement('td');
+    if (entry.img){
+      const img = document.createElement('img');
+      img.className = 'thumb';
+      img.src = entry.img;
+      img.style.cursor = 'pointer';
+      img.title = 'Cliquer pour télécharger cette photo';
+      img.addEventListener('click', () => {
+        const ok = downloadBlob(dataURLToBytes(entry.img), photoFilename(entry), 'image/jpeg');
+        if (ok) setExportStatus('Photo téléchargée : ' + photoFilename(entry), false);
+      });
+      imgTd.appendChild(img);
+    }
+
+    const noteTd = document.createElement('td');
+    noteTd.textContent = entry.note;
+
+    const stampTd = document.createElement('td');
+    if (entry.type !== 'manuel'){
+      const stamp = document.createElement('span');
+      stamp.className = 'stamp';
+      stamp.textContent = 'À vérifier';
+      stampTd.appendChild(stamp);
+    }
+
+    tr.append(tsTd, typeTd, imgTd, noteTd, stampTd);
+    logBody.prepend(tr);
+  }
+
+  manualBtn.addEventListener('click', () => addEvent('manuel', 'Signalement manuel par le surveillant'));
+  startBtn.addEventListener('click', startSession);
+  stopBtn.addEventListener('click', stopSession);
+
+  clearLogBtn.addEventListener('click', () => {
+    if (!confirm('Vider le journal ? Cette action est irréversible.')) return;
+    log = []; counts = {mouvement:0, bruit:0, manuel:0};
+    logBody.innerHTML = '';
+    emptyLog.style.display = 'block';
+    updateCounts();
+  });
+
+  exportCsv.addEventListener('click', () => {
+    try{
+      const examName = document.getElementById('fieldExam').value || 'examen';
+      const studentName = document.getElementById('fieldName').value || 'eleve';
+      let csv = 'Heure;Type;Note\n';
+      log.slice().reverse().forEach(e => {
+        csv += `${fmtTime(e.time)};${pillLabel(e.type)};"${e.note.replace(/"/g,'""')}"\n`;
+      });
+      const ok = downloadBlob(csv, `journal_${studentName}_${examName}.csv`.replace(/\s+/g,'_'), 'text/csv;charset=utf-8');
+      if (ok) setExportStatus('Journal CSV téléchargé.', false);
+    }catch(err){
+      console.error('Échec export CSV', err);
+      setExportStatus('Erreur lors de l\'export CSV : ' + err.message, true);
+    }
+  });
+
+  exportReport.addEventListener('click', () => {
+    try{
+      const examName = document.getElementById('fieldExam').value || '(non renseigné)';
+      const studentName = document.getElementById('fieldName').value || '(non renseigné)';
+      const rows = log.slice().reverse().map(e => `
+        <tr>
+          <td style="font-family:monospace;padding:6px;border-bottom:1px solid #ddd;">${fmtTime(e.time)}</td>
+          <td style="padding:6px;border-bottom:1px solid #ddd;">${pillLabel(e.type)}</td>
+          <td style="padding:6px;border-bottom:1px solid #ddd;">${e.img ? `<img src="${e.img}" style="width:120px;border-radius:3px;">` : ''}</td>
+          <td style="padding:6px;border-bottom:1px solid #ddd;">${e.note}</td>
+        </tr>`).join('');
+      const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Rapport d'observation</title>
+        <style>body{font-family:Georgia,serif;max-width:800px;margin:40px auto;color:#1B2430;}
+        h1{font-size:1.3rem;border-bottom:2px solid #8B1E1E;padding-bottom:8px;}
+        table{width:100%;border-collapse:collapse;font-family:system-ui,sans-serif;font-size:.9rem;margin-top:16px;}
+        .meta{font-family:system-ui,sans-serif;font-size:.9rem;color:#3D4A5C;margin-bottom:4px;}
+        .warn{background:#F1E3CF;border:1px solid #C97A2B;padding:10px;border-radius:4px;font-family:system-ui,sans-serif;font-size:.85rem;margin-top:20px;}
+        </style></head><body>
+        <h1>Rapport d'observation d'examen</h1>
+        <p class="meta"><b>Examen :</b> ${examName}</p>
+        <p class="meta"><b>Élève / identifiant :</b> ${studentName}</p>
+        <p class="meta"><b>Durée de la séance :</b> ${fmtDuration(Date.now()-(startTime||Date.now()))}</p>
+        <p class="meta"><b>Total signalements :</b> ${log.length} (mouvement : ${counts.mouvement||0}, son/voix : ${counts.bruit||0}, manuel : ${counts.manuel||0})</p>
+        <table><thead><tr><th>Heure</th><th>Type</th><th>Vignette</th><th>Note</th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="warn"><b>Rappel :</b> ces signalements sont issus d'une détection automatique de mouvement et de son. Ils ne constituent pas une preuve de fraude et doivent être examinés un par un par un enseignant avant toute décision, en donnant à l'élève la possibilité de s'expliquer.</div>
+        </body></html>`;
+      const ok = downloadBlob(html, `rapport_${studentName}_${examName}.html`.replace(/\s+/g,'_'), 'text/html;charset=utf-8');
+      if (ok) setExportStatus('Rapport HTML téléchargé.', false);
+    }catch(err){
+      console.error('Échec export rapport', err);
+      setExportStatus('Erreur lors de la génération du rapport : ' + err.message, true);
+    }
+  });
+
+  exportPhotos.addEventListener('click', () => {
+    try{
+      const entriesWithImg = log.filter(e => e.img);
+      if (entriesWithImg.length === 0){
+        setExportStatus('Aucune photo à exporter pour le moment : démarrez la séance et attendez au moins un signalement (ou cliquez sur "Signaler manuellement").', true);
+        return;
+      }
+      const seenNames = {};
+      const files = entriesWithImg.map(e => {
+        let name = photoFilename(e);
+        if (seenNames[name] !== undefined){
+          seenNames[name]++;
+          const dot = name.lastIndexOf('.');
+          name = name.slice(0,dot) + '_' + seenNames[name] + name.slice(dot);
+        } else {
+          seenNames[name] = 0;
+        }
+        return { name, bytes: dataURLToBytes(e.img) };
+      });
+      const examName = document.getElementById('fieldExam').value || 'examen';
+      const zipBytes = buildZip(files);
+      const ok = downloadBlob(zipBytes, `photos_${examName}.zip`.replace(/\s+/g,'_'), 'application/zip');
+      if (ok) setExportStatus(`${files.length} photo(s) exportée(s) dans le fichier .zip.`, false);
+    }catch(err){
+      console.error('Échec export photos', err);
+      setExportStatus('Erreur lors de la création du .zip : ' + err.message, true);
+    }
+  });
+
+  function le16(v){ return new Uint8Array([v & 0xff, (v>>>8) & 0xff]); }
+  function le32(v){ return new Uint8Array([v & 0xff, (v>>>8) & 0xff, (v>>>16) & 0xff, (v>>>24) & 0xff]); }
+  function concatBytes(arrays){
+    let total = 0;
+    arrays.forEach(a => total += a.length);
+    const result = new Uint8Array(total);
+    let pos = 0;
+    arrays.forEach(a => { result.set(a, pos); pos += a.length; });
+    return result;
+  }
+  function crc32(buf){
+    let crc = 0xFFFFFFFF;
+    for (let i=0; i<buf.length; i++){
+      crc ^= buf[i];
+      for (let j=0; j<8; j++){
+        crc = (crc >>> 1) ^ (0xEDB88320 & -(crc & 1));
+      }
+    }
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  // Builds a minimal, uncompressed (store-method) ZIP archive from {name, bytes} entries.
+  function buildZip(files){
+    const localChunks = [];
+    const records = [];
+    let offset = 0;
+
+    files.forEach(f => {
+      const nameBytes = new TextEncoder().encode(f.name);
+      const crc = crc32(f.bytes);
+      const size = f.bytes.length;
+      const header = concatBytes([
+        le32(0x04034b50), le16(20), le16(0), le16(0), le16(0), le16(0),
+        le32(crc), le32(size), le32(size),
+        le16(nameBytes.length), le16(0), nameBytes
+      ]);
+      localChunks.push(header, f.bytes);
+      records.push({ nameBytes, crc, size, offset });
+      offset += header.length + f.bytes.length;
+    });
+
+    const centralChunks = records.map(r => concatBytes([
+      le32(0x02014b50), le16(20), le16(20), le16(0), le16(0), le16(0), le16(0),
+      le32(r.crc), le32(r.size), le32(r.size),
+      le16(r.nameBytes.length), le16(0), le16(0), le16(0), le16(0), le32(0),
+      le32(r.offset), r.nameBytes
+    ]));
+
+    const centralDirSize = centralChunks.reduce((s,c) => s+c.length, 0);
+    const endRecord = concatBytes([
+      le32(0x06054b50), le16(0), le16(0),
+      le16(files.length), le16(files.length),
+      le32(centralDirSize), le32(offset), le16(0)
+    ]);
+
+    return concatBytes([...localChunks, ...centralChunks, endRecord]);
+  }
+
+  function downloadBlob(content, filename, mime){
+    try{
+      // On force 'application/octet-stream' pour le blob lui-même : certains
+      // navigateurs (Safari notamment) essaient de naviguer vers/afficher un
+      // contenu reconnu comme text/html au lieu de le télécharger. L'extension
+      // du nom de fichier suffit à ce que le fichier soit reconnu correctement
+      // une fois enregistré.
+      const blob = new Blob([content], { type: 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      return true;
+    }catch(err){
+      console.error('Échec du téléchargement', err);
+      setExportStatus('Le téléchargement a échoué : ' + err.message + '. Ouvrez la console du navigateur (F12) pour le détail.', true);
+      return false;
+    }
+  }
+
+  window.addEventListener('beforeunload', () => { if (stream) stream.getTracks().forEach(t=>t.stop()); });
+})();
+</script>
+</body>
+</html>
